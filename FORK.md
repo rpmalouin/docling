@@ -7,14 +7,18 @@ SDK and CLI that turns PDFs, Office files, HTML, Markdown, audio, images and XML
 is the sibling fork `/appdata/docling-serve`; the two are combined into one container by
 `/appdata/A--docker_stacks/docling/Dockerfile.fork`.
 
-Baseline: our `main` is **upstream `main` at `6fadbae3` (version 2.139.0) plus documentation
+Baseline: our `main` is **upstream `main` at `6b5ab0d1` (version 2.154.0) plus documentation
 commits**. The fork was byte-identical to upstream until 2026-10-14, when Ron fast-forwarded it to
 upstream on GitHub (Sync fork, `21588f52` → `6fadbae3`); the local branch was rebased onto the new
-upstream. Drift today: **0 behind** — the only fork commits are docs.
+upstream. Synced again **2026-11-26** by merging upstream (`6fadbae3` → `6b5ab0d1`, 352 commits) —
+a merge, not a rebase, so no published SHA was rewritten; the only conflict was `.gitignore` and both
+blocks were kept. Drift today: **0 behind** — the only fork commits are docs.
 
 The engine the stack runs tracks this checkout: `dist/` holds the `2.139.0` wheel built from
 `6fadbae3` and the live container serves it (since 2026-10-14). Rebuilding the wheel and bumping the
-pinned filename in `Dockerfile.fork` is part of deploying any engine change (see Deployment).
+pinned filename in `Dockerfile.fork` is part of deploying any engine change (see Deployment). **The
+2026-11-26 sync did not move that pin**: the checkout is at 2.154.0 while the wheel in `dist/` and the
+running container are still 2.139.0, so the deploy lag is now 2.139.0 → 2.154.0.
 
 ## Why a fork
 
