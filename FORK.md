@@ -14,11 +14,12 @@ upstream. Synced again **2026-11-26** by merging upstream (`6fadbae3` → `6b5ab
 a merge, not a rebase, so no published SHA was rewritten; the only conflict was `.gitignore` and both
 blocks were kept. Drift today: **0 behind** — the only fork commits are docs.
 
-The engine the stack runs tracks this checkout: `dist/` holds the `2.139.0` wheel built from
-`6fadbae3` and the live container serves it (since 2026-10-14). Rebuilding the wheel and bumping the
-pinned filename in `Dockerfile.fork` is part of deploying any engine change (see Deployment). **The
-2026-11-26 sync did not move that pin**: the checkout is at 2.154.0 while the wheel in `dist/` and the
-running container are still 2.139.0, so the deploy lag is now 2.139.0 → 2.154.0.
+The engine the stack runs tracks this checkout: `dist/` holds the **`2.154.0`** wheel built from
+`c94dd8f1` and the live container serves it (since 2026-11-26, as part of the move to the ollama box).
+Before that it served `2.139.0` from `6fadbae3` (2026-10-14 – 2026-11-26). Rebuilding the wheel and
+bumping the pinned filename in `Dockerfile.fork` is part of deploying any engine change (see
+Deployment); the base image moves with it, as 2026-11-26 showed — `v1.36.0` met `2.139.0`'s floors but
+not `2.154.0`'s (`docling-core>=2.108`, `docling-parse>=7.28`), so both jumped together.
 
 ## Why a fork
 
