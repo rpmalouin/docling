@@ -763,12 +763,10 @@ def test_list_styles_nest_by_indentation(tmp_path):
     )
     items = _list_items_by_text(doc)
 
-    bullets = items["banana"].parent.resolve(doc)
     sub_bullets = items["banana split"].parent.resolve(doc)
-    assert sub_bullets.parent == bullets.get_ref()
+    assert sub_bullets.parent == items["banana"].get_ref()
     assert items["banana bread"].parent == sub_bullets.get_ref()
-    numbers = items["first"].parent.resolve(doc)
-    assert items["first-a"].parent.resolve(doc).parent == numbers.get_ref()
+    assert items["first-a"].parent.resolve(doc).parent == items["first"].get_ref()
 
     assert doc.export_to_markdown() == (
         "- apple\n"
@@ -803,8 +801,8 @@ def test_lists_at_the_same_indentation_stay_siblings(tmp_path):
     bullets = items["bullet"].parent.resolve(doc)
     sub_bullets = items["bullet-a"].parent.resolve(doc)
     sub_numbers = items["bullet-1"].parent.resolve(doc)
-    assert sub_bullets.parent == bullets.get_ref()
-    assert sub_numbers.parent == bullets.get_ref()
+    assert sub_bullets.parent == items["bullet"].get_ref()
+    assert sub_numbers.parent == items["bullet"].get_ref()
     assert sub_numbers.get_ref() != sub_bullets.get_ref()
 
     numbers = items["number"].parent.resolve(doc)
@@ -839,9 +837,9 @@ def test_list_styles_return_to_the_outer_list(tmp_path):
         "2.",
         "3.",
     ]
-    assert items["one-a-i"].parent.resolve(doc).parent == items["one-a"].parent
+    assert items["one-a-i"].parent.resolve(doc).parent == items["one-a"].get_ref()
     second_sub_list = items["two-a"].parent.resolve(doc)
-    assert second_sub_list.parent == outer
+    assert second_sub_list.parent == items["two"].get_ref()
     assert second_sub_list.get_ref() != items["one-a"].parent
 
 
@@ -909,8 +907,8 @@ def test_list_nesting_follows_word_indentation_precedence(tmp_path):
 
     outer = items["outer"].parent
     assert items["back"].parent == outer
-    assert items["by style"].parent.resolve(doc).parent == outer
-    assert items["by paragraph"].parent.resolve(doc).parent == outer
+    assert items["by style"].parent.resolve(doc).parent == items["outer"].get_ref()
+    assert items["by paragraph"].parent.resolve(doc).parent == items["back"].get_ref()
 
 
 def test_get_level_element_follows_num_style_link(tmp_path):
@@ -980,3 +978,36 @@ def test_get_level_element_follows_num_style_link(tmp_path):
     assert resolved is not None
     assert resolved.get(qn("w:ilvl")) == "0"
     assert resolved.find(qn("w:lvlText")).get(qn("w:val")) == "%1"
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_table_right_after_a_list_closes_the_list(tmp_path, nested):
+    """A table that directly follows a list item is not part of the list.
+
+    It used to be added to the ListGroup next to the list items, so the
+    Markdown export glued the table onto the last item.
+    """
+    document = Document()
+    document.add_paragraph("item", style="List Bullet")
+    if nested:
+        document.add_paragraph("sub item", style="List Bullet 2")
+    table = document.add_table(rows=2, cols=2)
+    for row in range(2):
+        for col in range(2):
+            table.cell(row, col).text = f"cell {row}{col}"
+    document.add_paragraph("next item", style="List Bullet")
+    doc = _convert_docx(document, tmp_path)
+
+    [docling_table] = doc.tables
+    assert docling_table.parent == doc.body.get_ref()
+    for group in doc.groups:
+        if isinstance(group, ListGroup):
+            assert all(
+                isinstance(child.resolve(doc), ListItem) for child in group.children
+            )
+
+    items = _list_items_by_text(doc)
+    assert items["next item"].parent != items["item"].parent
+
+    markdown = doc.export_to_markdown()
+    assert "\n\n| cell 00" in markdown
